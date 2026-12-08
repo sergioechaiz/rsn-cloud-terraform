@@ -1,0 +1,68 @@
+
+# ==========================================
+# Terraform - Directorios internos
+# ==========================================
+.terraform/
+
+# Terraform - Archivos de estado
+*.tfstate
+*.tfstate.*
+
+# Terraform - Variables potencialmente sensibles
+*.tfvars
+*.tfvars.json
+
+# Terraform - Planes de ejecución
+*.tfplan
+
+# Terraform - Logs y errores
+*.log
+crash.*
+
+# Terraform - Archivos de sobreescritura
+override.tf
+*_override.tf
+override.tf.json
+*_override.tf.json
+
+# Terraform - Configuracion local CLI
+.terraformrc
+terraform.rc
+
+# ==========================================
+# Seguridad - Credenciales y claves privadas
+# ==========================================
+.aws/
+.ssh/
+credentials
+*.pem
+*.ppk
+*.key
+.env
+.env.*
+
+# ==========================================
+# Artefactos y estimaciones de costes
+# ==========================================
+generated/
+costs/generated/
+
+# ==========================================
+# Entorno de desarrollo
+# ==========================================
+.vscode/
+__pycache__/
+.venv/
+
+# ==========================================
+# Archivos del sistema operativo
+# ==========================================
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# Archivos permitidos
+# ==========================================
+!.terraform.lock.hcl
+!terraform.tfvars.example
+!.env.example
