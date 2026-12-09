@@ -46,7 +46,7 @@ output "asg_name" {
 
 output "bucket_name" {
   description = "Nombre del bucket privado de Amazon S3."
-  value       = aws_s3_bucket.static.bucket
+  value       = local.s3_bucket_name
 }
 
 output "rds_endpoint" {

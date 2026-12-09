@@ -11,6 +11,13 @@
 
 mock_provider "aws" {
 
+  mock_data "aws_s3_bucket" {
+    defaults = {
+      arn           = "arn:aws:s3:::rsn-cloud-123456789012-us-east-1"
+      bucket_region = "us-east-1"
+    }
+  }
+
   mock_data "aws_ami" {
     defaults = {
       id               = "ami-0123456789abcdef0"
@@ -36,19 +43,20 @@ mock_provider "aws" {
 # --------------------------------------------------
 
 variables {
-  account_id           = "123456789012"
-  aws_profile          = "academy"
-  use_lab_role         = true
-  lab_role_name        = "LabRole"
-  lab_instance_profile = "LabInstanceProfile"
-  enable_s3_endpoint   = true
-  enable_ssm           = false
-  instance_type        = "t3.micro"
-  db_instance_class    = "db.t3.micro"
-  postgres_version     = "16"
-  root_volume_gib      = 8
-  detailed_monitoring  = true
-  ami_id               = null
+  use_existing_s3_bucket = true
+  account_id             = "123456789012"
+  aws_profile            = "academy"
+  use_lab_role           = true
+  lab_role_name          = "LabRole"
+  lab_instance_profile   = "LabInstanceProfile"
+  enable_s3_endpoint     = true
+  enable_ssm             = false
+  instance_type          = "t3.micro"
+  db_instance_class      = "db.t3.micro"
+  postgres_version       = "16"
+  root_volume_gib        = 8
+  detailed_monitoring    = true
+  ami_id                 = null
 }
 
 # --------------------------------------------------
@@ -164,6 +172,15 @@ run "topology" {
 
   assert {
     condition = (
+      length(aws_s3_bucket.static) == 0 &&
+      length(data.aws_s3_bucket.static) == 1 &&
+      local.s3_bucket_name == "rsn-cloud-123456789012-us-east-1"
+    )
+    error_message = "Academy debe consultar el bucket existente."
+  }
+
+  assert {
+    condition = (
       aws_s3_bucket_public_access_block.static.block_public_acls &&
       aws_s3_bucket_public_access_block.static.block_public_policy &&
       aws_s3_bucket_public_access_block.static.ignore_public_acls &&
@@ -260,8 +277,9 @@ run "custom_role" {
   command = plan
 
   variables {
-    use_lab_role = false
-    enable_ssm   = true
+    use_existing_s3_bucket = false
+    use_lab_role           = false
+    enable_ssm             = true
   }
 
   assert {
@@ -279,6 +297,15 @@ run "custom_role" {
       length(data.aws_iam_instance_profile.lab) == 0
     )
     error_message = "No se debe reutilizar LabRole en modo personalizado."
+  }
+
+  assert {
+    condition = (
+      length(aws_s3_bucket.static) == 1 &&
+      length(data.aws_s3_bucket.static) == 0 &&
+      local.s3_bucket_name == "rsn-cloud-123456789012-us-east-1"
+    )
+    error_message = "La modalidad nativa debe crear el bucket."
   }
 
   assert {

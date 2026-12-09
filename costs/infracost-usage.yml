@@ -24,7 +24,8 @@ resource_usage:
   # 3. Amazon S3 Standard
   # ------------------------------------------------
 
-  aws_s3_bucket.static:
+  # Solo modo nativo. En Academy S3 se estima por separado.
+  aws_s3_bucket.static[0]:
     standard:
       storage_gb: 1
       monthly_tier_1_requests: 100

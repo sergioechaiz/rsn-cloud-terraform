@@ -69,6 +69,7 @@ los siguientes valores de referencia:
 account_id           = "INTRODUCIR_ACCOUNT_ID"
 aws_profile          = "academy"
 
+use_existing_s3_bucket = true
 use_lab_role         = true
 lab_role_name        = "LabRole"
 lab_instance_profile = "LabInstanceProfile"
@@ -111,7 +112,7 @@ terraform fmt -recursive
 
 terraform validate
 
-terraform test -filter=tests/infrastructure.tftest.hcl
+terraform test -filter='tests\infrastructure.tftest.hcl'
 ```
 
 Las pruebas utilizarán únicamente proveedores simulados
@@ -121,10 +122,29 @@ Si alguna comprobación finaliza con errores, deberá
 resolverse antes de continuar con el procedimiento
 de despliegue.
 
+Antes del plan, y solo en modo `use_existing_s3_bucket = true`,
+preparar el bucket dedicado al proyecto:
+
+```powershell
+.\scripts\Initialize-LabBucket.ps1 -CreateIfMissing
+```
+
+`Prepare.ps1` verifica una cuenta Academy sin recursos del proyecto.
+El script `Initialize-LabBucket.ps1 -CreateIfMissing` crea el bucket
+privado dedicado y lo etiqueta; si ya existe, comprueba su propietario,
+region y etiqueta de proyecto. Terraform administra su configuracion,
+objetos y seguridad sin consultar Object Lock. Si se reintenta un plan
+antes de aplicar, reutilizar el bucket preparado sin repetir el preflight
+que exige ausencia de recursos. En modo nativo
+(`use_existing_s3_bucket = false`), Terraform crea S3; no se ejecutan los
+scripts Academy de creacion o eliminacion del bucket. El modo nativo
+requiere permisos AWS suficientes y un preflight apropiado. No cambiar
+la modalidad con infraestructura activa sin una migracion de estado.
+
 ### 3.4. Planificación de la infraestructura
 
 ```powershell
-terraform plan -out=rsn.tfplan
+terraform plan '-input=false' '-out=rsn.tfplan'
 terraform show rsn.tfplan
 ```
 
@@ -140,6 +160,9 @@ Realizar una estimación económica mediante:
 https://calculator.aws/
 
 Verificar el consumo previsto de los créditos educativos.
+En modo Academy, el bucket externo debe incluirse manualmente en la
+estimacion S3 (almacenamiento, solicitudes y transferencia aplicables),
+pues Infracost puede no valorarlo como recurso gestionado de Terraform.
 
 ### 3.6. Despliegue de la infraestructura
 
@@ -185,14 +208,25 @@ las restricciones de seguridad del entorno.
 > ADVERTENCIA: este procedimiento está destinado exclusivamente
 > a los recursos y datos del entorno de laboratorio.
 
-Antes de eliminar la infraestructura, comprobar el nombre
-del bucket S3 y eliminar sus objetos, versiones y marcadores
-de eliminación, cuando corresponda.
+En modo AWS Academy, conservar el bucket externo durante todo el destroy.
+Terraform elimina los objetos y configuraciones que administra; despues,
+el script Remove-LabBucket elimina las versiones y marcadores residuales
+junto con el bucket. En modo nativo, vaciar el bucket versionado antes del
+destroy con las credenciales de su cuenta y verificar su contenido; si
+quedan versiones o marcadores, el bucket no se eliminara hasta vaciarlo.
 
 ```powershell
-terraform plan -destroy -out=destroy.tfplan
+terraform plan '-destroy' '-input=false' '-out=destroy.tfplan'
 terraform show destroy.tfplan
 terraform apply destroy.tfplan
+```
+
+En modo Academy, tras un destroy satisfactorio y antes de dar por
+finalizada la limpieza, eliminar el bucket externo y sus posibles versiones
+residuales con el script dedicado:
+
+```powershell
+.\scripts\Remove-LabBucket.ps1
 ```
 
 Una vez finalizado el procedimiento:

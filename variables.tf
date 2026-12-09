@@ -108,3 +108,10 @@ variable "enable_ssm" {
   type        = bool
   default     = false
 }
+
+# Modalidad S3: en Academy se prepara el bucket mediante AWS CLI.
+variable "use_existing_s3_bucket" {
+  description = "Reutiliza el bucket existente de RSN-Cloud cuando el laboratorio restringe Object Lock."
+  type        = bool
+  default     = true
+}

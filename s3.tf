@@ -6,7 +6,9 @@
 # 1. Creacion del bucket privado
 # --------------------------------------------------
 
+# Modalidad normal: Terraform crea y administra el bucket.
 resource "aws_s3_bucket" "static" {
+  count         = var.use_existing_s3_bucket ? 0 : 1
   bucket        = "rsn-cloud-${var.account_id}-${local.region}"
   force_destroy = false
 
@@ -15,12 +17,31 @@ resource "aws_s3_bucket" "static" {
   }
 }
 
+# Modalidad Academy: consultar el bucket creado por AWS CLI.
+data "aws_s3_bucket" "static" {
+  count  = var.use_existing_s3_bucket ? 1 : 0
+  bucket = "rsn-cloud-${var.account_id}-${local.region}"
+
+  lifecycle {
+    postcondition {
+      condition     = self.bucket_region == local.region
+      error_message = "El bucket S3 no pertenece a la region prevista."
+    }
+  }
+}
+
+# Referencias comunes. Solo se evalua la rama seleccionada.
+locals {
+  s3_bucket_name = var.use_existing_s3_bucket ? data.aws_s3_bucket.static[0].bucket : aws_s3_bucket.static[0].bucket
+  s3_bucket_arn  = var.use_existing_s3_bucket ? data.aws_s3_bucket.static[0].arn : aws_s3_bucket.static[0].arn
+}
+
 # --------------------------------------------------
 # 2. Bloqueo del acceso publico
 # --------------------------------------------------
 
 resource "aws_s3_bucket_public_access_block" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   block_public_acls       = true
   block_public_policy     = true
@@ -33,7 +54,7 @@ resource "aws_s3_bucket_public_access_block" "static" {
 # --------------------------------------------------
 
 resource "aws_s3_bucket_ownership_controls" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   rule {
     object_ownership = "BucketOwnerEnforced"
@@ -46,7 +67,7 @@ resource "aws_s3_bucket_ownership_controls" "static" {
 # --------------------------------------------------
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   rule {
     apply_server_side_encryption_by_default {
@@ -60,7 +81,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "static" {
 # --------------------------------------------------
 
 resource "aws_s3_bucket_versioning" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   versioning_configuration {
     status = "Enabled"
@@ -73,7 +94,7 @@ resource "aws_s3_bucket_versioning" "static" {
 # --------------------------------------------------
 
 resource "aws_s3_bucket_lifecycle_configuration" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   rule {
     id     = "expire-noncurrent"
@@ -96,7 +117,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "static" {
 # --------------------------------------------------
 
 resource "aws_s3_bucket_policy" "static" {
-  bucket = aws_s3_bucket.static.id
+  bucket = local.s3_bucket_name
 
   policy = jsonencode({
     Version = "2012-10-17"
@@ -110,8 +131,8 @@ resource "aws_s3_bucket_policy" "static" {
         Action    = "s3:*"
 
         Resource = [
-          aws_s3_bucket.static.arn,
-          "${aws_s3_bucket.static.arn}/*"
+          local.s3_bucket_arn,
+          "${local.s3_bucket_arn}/*"
         ]
 
         Condition = {
@@ -130,7 +151,7 @@ resource "aws_s3_bucket_policy" "static" {
         }
 
         Action   = "s3:GetObject"
-        Resource = "${aws_s3_bucket.static.arn}/static/*"
+        Resource = "${local.s3_bucket_arn}/static/*"
       }
     ]
   })
@@ -150,7 +171,7 @@ resource "aws_s3_object" "assets" {
     "static/style.css"  = "text/css"
   }
 
-  bucket       = aws_s3_bucket.static.id
+  bucket       = local.s3_bucket_name
   key          = each.key
   source       = "${path.module}/app/${each.key}"
   source_hash  = filemd5("${path.module}/app/${each.key}")

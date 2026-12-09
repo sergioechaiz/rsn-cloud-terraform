@@ -87,7 +87,7 @@ locals {
           "s3:GetObject"
         ]
 
-        Resource = "${aws_s3_bucket.static.arn}/static/*"
+        Resource = "${local.s3_bucket_arn}/static/*"
       },
       {
         Sid    = "ReadDatabaseSecret"

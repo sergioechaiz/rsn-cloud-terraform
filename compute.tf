@@ -51,7 +51,7 @@ locals {
       region      = local.region
       db_host     = aws_db_instance.main.address
       secret_arn  = aws_db_instance.main.master_user_secret[0].secret_arn
-      bucket_name = aws_s3_bucket.static.bucket
+      bucket_name = local.s3_bucket_name
 
       app_b64  = filebase64("${path.module}/app/app.py")
       req_b64  = filebase64("${path.module}/app/requirements.txt")
