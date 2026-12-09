@@ -1,0 +1,44 @@
+
+body {
+    margin: 0;
+    background: #eef4f7;
+    color: #1f497d;
+    font-family: Arial, sans-serif;
+}
+
+main {
+    max-width: 860px;
+    margin: 2rem auto;
+    padding: 1.5rem;
+}
+
+header {
+    background: #1f497d;
+    color: white;
+    padding: 1.5rem;
+}
+
+h1 {
+    margin: 0;
+}
+
+h2 {
+    color: #0f9176;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(230px, 1fr)
+    );
+    gap: 1rem;
+}
+
+article {
+    border: 1px solid #cfe2f3;
+    background: white;
+    padding: 1rem;
+    border-radius: 6px;
+    overflow-wrap: anywhere;
+}

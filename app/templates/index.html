@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1">
+
+  <title>RSN-Cloud</title>
+
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+
+<body>
+  <main>
+
+    <header>
+      <h1>RSN-Cloud</h1>
+      <p>AWS | Terraform | UD01</p>
+    </header>
+
+    <h2>Estado de la infraestructura</h2>
+
+    <section class="grid">
+
+      <article>
+        <h3>EC2</h3>
+        <p>{{ result.instance }}</p>
+      </article>
+
+      <article>
+        <h3>Zona de disponibilidad</h3>
+        <p>{{ result.az }}</p>
+      </article>
+
+      <article>
+        <h3>RDS PostgreSQL</h3>
+        <p>
+          {{ 'SELECT 1: OK' if result.database else 'Error' }}
+        </p>
+      </article>
+
+      <article>
+        <h3>Amazon S3</h3>
+        <p>
+          {{ 'GetObject: OK' if result.storage else 'Error' }}
+        </p>
+      </article>
+
+    </section>
+
+    <p>Región: {{ result.region }}</p>
+
+    <p>
+      <a href="/api/status">Estado JSON</a>
+    </p>
+
+  </main>
+</body>
+</html>

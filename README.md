@@ -55,31 +55,71 @@ Comprobar la identidad, cuenta, credenciales y región.
 
 ### 3.2. Preparación de las variables
 
-Ejecutar el script de preparación, una vez creado:
+Crear o editar directamente el archivo `terraform.tfvars`
+en el directorio raíz del proyecto.
 
 ```powershell
-.\scripts\Prepare.ps1
+code terraform.tfvars
 ```
 
-Alternativamente:
+Configurar las variables del entorno AWS Academy con
+los siguientes valores de referencia:
+
+```hcl
+account_id           = "INTRODUCIR_ACCOUNT_ID"
+aws_profile          = "academy"
+
+use_lab_role         = true
+lab_role_name        = "LabRole"
+lab_instance_profile = "LabInstanceProfile"
+
+instance_type        = "t3.micro"
+ami_id               = null
+root_volume_gib      = 8
+detailed_monitoring  = true
+
+db_instance_class    = "db.t3.micro"
+postgres_version     = "16"
+
+enable_s3_endpoint   = true
+enable_ssm           = false
+```
+
+Obtener el identificador de la cuenta AWS activa:
 
 ```powershell
-Copy-Item terraform.tfvars.example terraform.tfvars
+aws sts get-caller-identity --profile academy --query Account --output text
 ```
 
-Completar los valores de la cuenta y las opciones autorizadas.
+Introducir el identificador obtenido en `account_id`.
 
-### 3.3. Inicialización y validación
+El archivo `terraform.tfvars` permanecerá excluido
+del repositorio mediante las reglas de `.gitignore`.
+
+### 3.3. Inicialización, preparación y validación
+
+Inicializar Terraform, ejecutar las comprobaciones
+preventivas del entorno y validar la configuración
+declarativa de la infraestructura.
 
 ```powershell
 terraform init
+
+.\scripts\Prepare.ps1
+
 terraform fmt -recursive
+
 terraform validate
-terraform test
+
+terraform test -filter=tests/infrastructure.tftest.hcl
 ```
 
 Las pruebas utilizarán únicamente proveedores simulados
 (mock providers) y command = plan.
+
+Si alguna comprobación finaliza con errores, deberá
+resolverse antes de continuar con el procedimiento
+de despliegue.
 
 ### 3.4. Planificación de la infraestructura
 
